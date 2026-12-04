@@ -1,0 +1,47 @@
+
+
+from src.main.api.models.create_credit_repay_request import CreateRepayRequest
+from src.main.api.db.crud.credit_crud import CreditCrudDb as Credit
+from sqlalchemy.orm import Session
+
+
+class TestRepay:
+   def test_repay(self,api_manager, create_user_request_with_role_credit,db_session: Session,created_credit):
+
+       account, credit = created_credit
+
+       create_repay_request = CreateRepayRequest(creditId=credit.creditId,accountId=account.id,amount=5000)
+
+
+       response = api_manager.repay_steps.create_repay(create_repay_request,create_user_request_with_role_credit)
+       assert response.amountDeposited == 5000
+
+       response_history_credit = api_manager.credit_history_steps.credit_history_user(create_user_request_with_role_credit)
+
+       assert response_history_credit.credits[0].creditId == credit.creditId
+       assert response_history_credit.credits[0].balance == 0
+
+       credit_from_db = Credit.get_credit_by_id(db_session, account.id)
+       assert credit_from_db.balance == 0, "Кредит не погашен"
+       assert credit_from_db is not None, "Поле кредита для созданного аккаунта отсутсвует в бд"
+
+
+   def test_repay_failed(self,api_manager, create_user_request_with_role_credit,db_session: Session, repaid_credit):
+       account, credit, create_repay_request = repaid_credit
+
+       response = api_manager.repay_steps.create_repay_bad(create_repay_request,create_user_request_with_role_credit)
+       assert "Insufficient funds. Current balance: 0.00, required: 5000.00" in response.text
+
+       response_history_credit = api_manager.credit_history_steps.credit_history_user(create_user_request_with_role_credit)
+       assert response_history_credit.credits[0].creditId == credit.creditId
+       assert response_history_credit.credits[0].balance == 0
+
+       credit_from_db = Credit.get_credit_by_id(db_session, account.id)
+       assert credit_from_db.balance == response_history_credit.credits[0].balance, "Произошло поыторное списание, ошибка"
+       assert credit_from_db is not None, "Поле кредита для созданного аккаунта отсутсвует в бд"
+
+
+
+
+
+
