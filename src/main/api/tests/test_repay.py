@@ -1,5 +1,6 @@
 from src.main.api.classes.api_manager import ApiManager
 from src.main.api.db.models.account_table import Account
+from src.main.api.models.create_account_response import CreateAccountResponse
 from src.main.api.models.create_credit_repay_request import CreateRepayRequest
 from src.main.api.db.crud.credit_crud import CreditCrudDb as Credit
 from sqlalchemy.orm import Session
@@ -8,7 +9,7 @@ from src.main.api.models.create_user_request_with_credit_role import CreateUserR
 
 
 class TestRepay:
-   def test_repay(self,api_manager:ApiManager, create_user_request_with_role_credit:CreateUserRequestWithCreditRole,db_session: Session,created_credit:tuple[Account, CreateCreditResponse]):
+   def test_repay(self,api_manager:ApiManager, create_user_request_with_role_credit:CreateUserRequestWithCreditRole,db_session: Session,created_credit:tuple[CreateAccountResponse, CreateCreditResponse]):
 
        account, credit = created_credit
 
@@ -27,7 +28,7 @@ class TestRepay:
        assert credit_from_db is not None, "Поле кредита для созданного аккаунта отсутсвует в бд"
 
 
-   def test_repay_failed(self,api_manager:ApiManager, create_user_request_with_role_credit:CreateUserRequestWithCreditRole,db_session: Session, repaid_credit:tuple[Account, CreateCreditResponse, CreateRepayRequest]):
+   def test_repay_failed(self,api_manager:ApiManager, create_user_request_with_role_credit:CreateUserRequestWithCreditRole,db_session: Session, repaid_credit:tuple[CreateAccountResponse, CreateCreditResponse, CreateRepayRequest]):
 
        account, credit, create_repay_request = repaid_credit
 
