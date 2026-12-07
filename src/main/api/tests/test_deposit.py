@@ -1,12 +1,9 @@
-
 import pytest
-
 from src.main.api.classes.api_manager import ApiManager
-from src.main.api.models.create_deposit_request import CreateDepositRequest
+from src.main.api.helpers.utils import deposit_1000, deposit_999
 from sqlalchemy.orm import Session
 from src.main.api.db.crud.account_crud import AccountCrudDb as Account
 from src.main.api.models.create_user_request import CreateUserRequest
-from src.main.api.models.create_user_request_with_credit_role import CreateUserRequestWithCreditRole
 
 
 @pytest.mark.api
@@ -14,11 +11,11 @@ class TestAccountDeposit:
 
    def test_deposit(self,api_manager: ApiManager, create_user_request:CreateUserRequest,db_session:Session):
 
-        account = api_manager.user_steps.create_account(create_user_request)
-        create_deposit_request = CreateDepositRequest(accountId = account.id, amount = 1000)
+        create_deposit_request, expected_balance = deposit_1000(api_manager,create_user_request)
+
         response = api_manager.deposit_steps.create_deposit(create_deposit_request, create_user_request)
 
-        assert response.balance == account.balance + 1000
+        assert response.balance == expected_balance
 
         account_from_db = Account.get_account_by_id(db_session, response.id)
 
@@ -28,8 +25,8 @@ class TestAccountDeposit:
 
    def test_deposit_fail(self,api_manager:ApiManager, create_user_request:CreateUserRequest,db_session:Session):
 
-       account = api_manager.user_steps.create_account(create_user_request)
-       create_deposit_request = CreateDepositRequest(accountId=account.id, amount=999)
+       create_deposit_request,account= deposit_999(api_manager,create_user_request)
+
        response = api_manager.deposit_steps.bad_deposit(create_deposit_request,create_user_request)
 
        assert "Amount must be between 1000 and 9000" in response.text

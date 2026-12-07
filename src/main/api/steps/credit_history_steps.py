@@ -27,3 +27,9 @@ class CreditHistorySteps(BaseSteps):
             ResponseSpecs.request_forbidden()
         ).get()
         return response
+
+    def get_credit_by_id(self, response, credit_id: int):
+        return next(
+            item for item in response.credits
+            if item.creditId == credit_id
+        )

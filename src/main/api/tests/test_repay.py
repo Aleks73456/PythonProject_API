@@ -1,5 +1,5 @@
 from src.main.api.classes.api_manager import ApiManager
-from src.main.api.db.models.account_table import Account
+from src.main.api.helpers.utils import repay
 from src.main.api.models.create_account_response import CreateAccountResponse
 from src.main.api.models.create_credit_repay_request import CreateRepayRequest
 from src.main.api.db.crud.credit_crud import CreditCrudDb as Credit
@@ -9,18 +9,19 @@ from src.main.api.models.create_user_request_with_credit_role import CreateUserR
 
 
 class TestRepay:
+
    def test_repay(self,api_manager:ApiManager, create_user_request_with_role_credit:CreateUserRequestWithCreditRole,db_session: Session,created_credit:tuple[CreateAccountResponse, CreateCreditResponse]):
 
-       account, credit = created_credit
+       create_repay_request, response,account, credit = repay(api_manager, create_user_request_with_role_credit,created_credit)
 
-       create_repay_request = CreateRepayRequest(creditId=credit.creditId,accountId=account.id,amount=5000)
-       response = api_manager.repay_steps.create_repay(create_repay_request,create_user_request_with_role_credit)
-       assert response.amountDeposited == 5000
+       assert response.amountDeposited == create_repay_request.amount
 
        response_history_credit = api_manager.credit_history_steps.credit_history_user(create_user_request_with_role_credit)
 
-       assert response_history_credit.credits[0].creditId == credit.creditId
-       assert response_history_credit.credits[0].balance == 0
+       credit_from_history = api_manager.credit_history_steps.get_credit_by_id(response_history_credit, credit.creditId)
+
+       assert credit_from_history.creditId == credit.creditId
+       assert credit_from_history.balance == 0
 
        credit_from_db = Credit.get_credit_by_id(db_session, account.id)
 
@@ -38,12 +39,14 @@ class TestRepay:
 
        response_history_credit = api_manager.credit_history_steps.credit_history_user(create_user_request_with_role_credit)
 
-       assert response_history_credit.credits[0].creditId == credit.creditId
-       assert response_history_credit.credits[0].balance == 0
+       credit_from_history = api_manager.credit_history_steps.get_credit_by_id(response_history_credit, credit.creditId)
+
+       assert credit_from_history .creditId == credit.creditId
+       assert credit_from_history.balance == 0
 
        credit_from_db = Credit.get_credit_by_id(db_session, account.id)
 
-       assert credit_from_db.balance == response_history_credit.credits[0].balance, "Произошло поыторное списание, ошибка"
+       assert credit_from_db.balance == credit_from_history.balance, "Произошло поыторное списание, ошибка"
        assert credit_from_db is not None, "Поле кредита для созданного аккаунта отсутсвует в бд"
 
 
