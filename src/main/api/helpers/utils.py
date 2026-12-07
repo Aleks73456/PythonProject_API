@@ -1,4 +1,5 @@
 from src.main.api.classes.api_manager import ApiManager
+from src.main.api.generators.model_generator import RandomModelGenerator
 from src.main.api.models.create_account_response import CreateAccountResponse
 from src.main.api.models.create_credit_repay_request import CreateRepayRequest
 from src.main.api.models.create_credit_request import CreateCreditRequest
@@ -10,6 +11,7 @@ from src.main.api.models.transfer_request import TransferRequest
 
 
 def deposit_1000(api_manager: ApiManager, create_user_request:CreateUserRequest):
+
     account = api_manager.user_steps.create_account(create_user_request)
 
     create_deposit_request = CreateDepositRequest(accountId=account.id, amount=1000)
@@ -19,6 +21,7 @@ def deposit_1000(api_manager: ApiManager, create_user_request:CreateUserRequest)
     return create_deposit_request, expected_balance
 
 def deposit_999(api_manager:ApiManager, create_user_request:CreateUserRequest):
+
     account = api_manager.user_steps.create_account(create_user_request)
 
     create_deposit_request = CreateDepositRequest(accountId=account.id, amount=999)
@@ -28,13 +31,16 @@ def deposit_999(api_manager:ApiManager, create_user_request:CreateUserRequest):
 
 
 def credit_5000(api_manager:ApiManager, create_user_request: CreateUserRequest | CreateUserRequestWithCreditRole):
+
     account = api_manager.user_steps.create_account(create_user_request)
 
-    create_credit_request = CreateCreditRequest(accountId=account.id,amount=5000,termMonths=12)
+    term_months = RandomModelGenerator._generate_from_regex(r'^([1-9]|1[0-2])$',int)
+    create_credit_request = CreateCreditRequest(accountId=account.id,amount=5000,termMonths=term_months)
 
     return account, create_credit_request
 
 def transfer_500(api_manager:ApiManager, create_user_request:CreateUserRequest, two_funded_accounts:tuple[CreateAccountResponse, CreateAccountResponse]):
+
     account_1, account_2 = two_funded_accounts
 
     account_1_before = api_manager.transactions_steps.transactions_user(account_1.id, create_user_request)
@@ -51,6 +57,7 @@ def transfer_500(api_manager:ApiManager, create_user_request:CreateUserRequest, 
 
 
 def transfer_499(api_manager:ApiManager, create_user_request:CreateUserRequest,two_funded_accounts:tuple[CreateAccountResponse, CreateAccountResponse]):
+
     account_1, account_2 = two_funded_accounts
 
     account_1_before = api_manager.transactions_steps.transactions_user(account_1.id, create_user_request)
